@@ -1,0 +1,7 @@
+# Libraries to Learn Machine Learning & LLM 
+numpy==2.5.5
+tiktoken==0.14.0
+pandas==3.1.2
+matplotlib==3.11.2
+
+torch==2.16.0
