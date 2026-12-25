@@ -23,10 +23,11 @@ class TokenEmbedding(nn.Module):
 
 # @ Class without any Trainable Parameters 
 # Sine: - Odd column index, cosine even column Index 
-class PositionalEncoding():
+class PositionalEncoding(nn.Module):
     def __init__(self, 
                  context_length: int, 
                  embedding_dim: int):
+        super().__init__()
         self.context_length = context_length # Number of tokens in model to lookup 
         self.embdding_dim = embedding_dim
 
@@ -66,7 +67,7 @@ class PositionalEncoding():
 
 
     def forward(self, token_embedding: nn.Embedding):
-        context_length, embedding_dim = token_embedding.shape
+        context_length = token_embedding.shape[-2]
 
         if (context_length > self.context_length):
              raise ValueError(f"Token length cannot be greater than {self.context_length}")
@@ -74,3 +75,48 @@ class PositionalEncoding():
         positional_encoding = self.positional_encoding[:, :context_length, :]
 
         return positional_encoding
+
+
+class InputEmbeddings(nn.Module):
+    def __init__(self, 
+                 vocab_size: int, 
+                 context_length: int,
+                 embedding_dim: int, 
+                 scale_embeddings: bool = True, 
+                 dropout: float = 0.01):
+        super().__init__()
+
+        self.embedding_dim = embedding_dim
+        self.scale_embeddings = scale_embeddings 
+
+        # @ Define Token Embedding, Positional Encoding Layers defination 
+        self.token_embedding = TokenEmbedding(
+            vocab_size = vocab_size, 
+            embedding_dim = embedding_dim
+        )
+
+        self.positional_encoding = PositionalEncoding(
+            context_length = context_length, 
+            embedding_dim = embedding_dim
+        )
+
+        self.dropout = nn.Dropout(dropout) # scaling (1 / 1 - 0.01) = 1.11 * number 
+
+    def forward(self, tokens: torch.Tensor):
+        # @ tokens --> TokenEmbedding + PositionalEncoding = Input Embedding 
+        vector_embeddings = self.token_embedding(tokens)
+
+        # @ if scale embedding is true then normalize or scale vector embeddings 
+        if self.scale_embeddings: 
+            vector_embeddings = vector_embeddings * math.sqrt(self.embedding_dim)
+
+
+        positional_encodings = self.positional_encoding(vector_embeddings)
+
+        input_embeddings = vector_embeddings + positional_encodings
+
+        # @ apply dropout for input_embedding layer for regularization (reduce: overfitting)
+        input_embeddings = self.dropout(input_embeddings)
+
+        return input_embeddings
+        
